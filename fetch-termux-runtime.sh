@@ -22,7 +22,7 @@ python3 - "$TOOLS_DIR" <<'PYEOF'
 import re, sys
 tools = sys.argv[1]
 txt = open(f"{tools}/Packages-aarch64.txt", encoding="utf-8", errors="replace").read()
-want = ["nodejs-lts", "libc++", "openssl", "c-ares", "libicu", "libsqlite", "zlib"]
+want = ["nodejs-lts", "libc++", "openssl", "c-ares", "libicu", "libsqlite", "zlib", "ca-certificates"]
 found = {}
 for block in txt.split("\n\n"):
     name = re.search(r"^Package: (.+)$", block, re.M)

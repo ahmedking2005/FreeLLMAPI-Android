@@ -79,3 +79,37 @@ CSS إضافية واحدة (phone-fit.css) لملاءمة شاشة الهاتف
 - تشغيل عملية Node فعليًا من nativeLibraryDir وإقلاع السيرفر غير المعدّل
   داخل الـ APK على Infinix/XOS، وفتح الداشبورد من WebView.
 - شكل الداشبورد مع phone-fit.css على شاشة الهاتف الحقيقية.
+
+---
+
+# تحديث v1.0.1 — إصلاح TLS (2026-11-30)
+
+## حكم الجهاز (v1.0.0)
+
+أحمد ثبّت v1.0.0 وشغّلها على Infinix/XOS بنجاح: السيرفر أُقلع، الحساب
+الأول اتعمل، الداشبورد فتحت بالعربي، وأضاف مفتاح Google AI Studio —
+يعني أسئلة القسم السابق اتجاوبت: Node بيتنفذ فعليًا والداشبورد شغالة.
+
+## المشكلة اللي ظهرت على الجهاز
+
+فحص صحة المفتاح فشل: ‏fetch failed ‎(UNABLE_TO_GET_ISSUER_CERT_LOCALLY
+generativelanguage.googleapis.com)‎ — وده كان هيمنع أي اتصال بأي مزوّد.
+
+**السبب الجذري:** Node بتاع Termux بيتحقق من TLS بمخزن شهادات عايش في
+مسار بادئة Termux ‏(etc/tls/cert.pem من حزمة ca-certificates) — المسار
+ده مش موجود داخل التطبيق أصلًا (الحزمة لم تكن ضمن الحزم السبع
+المُجهزة)، فالتحقق سقط لأي نطاق. اختبار الإقلاع المحلي مستحيل يكشفه:
+على الـ VM مخزن نظام موجود.
+
+## الإصلاح (v1.0.1، ‏versionCode 2)
+
+- ‏fetch-termux-runtime.sh: أُضيفت حزمة ‏ca-certificates لقائمة الحزم.
+- ‏prepare-runtime.sh: بيجهّز ‏etc/tls/cert.pem ‏←‏
+  ‏app/src/main/assets/certs/cert.pem (الحزمة نفسها ملتزمة في المستودع
+  كنص PEM، ‏200,116 بايت، ‏118 شهادة جذر، فيها GTS Root R1/R3/R4).
+- ‏NodeRuntime: الاستخراج بيحصل مع المكتبات (نفس علامة PAYLOAD_VERSION
+  ‏0.16.55-3)، وبيئة السيرفر بقت تتضمن ‏NODE_EXTRA_CA_CERTS و
+  ‏SSL_CERT_FILE موجّهين لنسخة filesDir من الحزمة. مفيش أي إضعاف
+  للتحقق (لا ‏NODE_TLS_REJECT_UNAUTHORIZED=0 ولا ما يشبهه).
+- إثبات قبل البناء: ‏openssl s_client ضد generativelanguage.googleapis.com
+  بنفس الحزمة رجّع ‏Verify return code: 0 (ok).

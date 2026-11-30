@@ -124,49 +124,56 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out FreeLLMAPI-v1.0.0.apk \
+            --out FreeLLMAPI-v1.0.1.apk \
             FreeLLMAPI-aligned.apk
-          ls -la FreeLLMAPI-v1.0.0.apk
+          ls -la FreeLLMAPI-v1.0.1.apk
 
       - name: Stage unsigned APK (no signing secrets configured)
         if: steps.signing.outputs.present != 'true'
         run: |
           SRC=$(ls app/build/outputs/apk/release/*.apk | head -1)
           echo "Unsigned AGP output: $SRC"
-          cp "$SRC" FreeLLMAPI-v1.0.0-unsigned.apk
-          ls -la FreeLLMAPI-v1.0.0-unsigned.apk
+          cp "$SRC" FreeLLMAPI-v1.0.1-unsigned.apk
+          ls -la FreeLLMAPI-v1.0.1-unsigned.apk
 
       - name: Verify APK identity
         if: steps.signing.outputs.present == 'true'
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.0"
-          "$BT/apksigner" verify --print-certs FreeLLMAPI-v1.0.0.apk | head -6
-          "$BT/aapt" dump badging FreeLLMAPI-v1.0.0.apk | head -4
+          "$BT/apksigner" verify --print-certs FreeLLMAPI-v1.0.1.apk | head -6
+          "$BT/aapt" dump badging FreeLLMAPI-v1.0.1.apk | head -4
           # Regression guard (2026-11-30 incident): AGP drops versioned-soname
           # libs from jniLibs — they must be present under assets/native-libs,
           # and the Node binary under lib/arm64-v8a, or Node cannot start.
-          unzip -l FreeLLMAPI-v1.0.0.apk | tee apk-contents.txt | grep -E "lib/|payload.zip" | head -15
+          unzip -l FreeLLMAPI-v1.0.1.apk | tee apk-contents.txt | grep -E "lib/|payload.zip" | head -15
           grep -q "lib/arm64-v8a/libnodebin.so" apk-contents.txt
           grep -q "assets/native-libs/arm64-v8a/libssl.so.3" apk-contents.txt
           grep -q "assets/native-libs/arm64-v8a/libicudata.so.79" apk-contents.txt
           grep -q "assets/payload.zip" apk-contents.txt
+          # v1.0.1: the CA root bundle must be inside, or every provider
+          # call fails on-device with UNABLE_TO_GET_ISSUER_CERT_LOCALLY.
+          grep -q "assets/certs/cert.pem" apk-contents.txt
           echo "APK content guard OK"
-          sha256sum FreeLLMAPI-v1.0.0.apk
+          sha256sum FreeLLMAPI-v1.0.1.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FreeLLMAPI-v1.0.0.apk
-          path: FreeLLMAPI-v1.0.0*.apk
+          name: FreeLLMAPI-v1.0.1.apk
+          path: FreeLLMAPI-v1.0.1*.apk
 
-      - name: Publish GitHub Release v1.0.0
+      - name: Publish GitHub Release v1.0.1
         if: steps.signing.outputs.present == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: FreeLLMAPI for Android v1.0.0
+          tag_name: v1.0.1
+          name: FreeLLMAPI for Android v1.0.1
           body: |
+            **v1.0.1 — إصلاح اتصال المزوّدين:** في v1.0.0 كان فحص المفاتيح وأي اتصال بالمزوّدين يفشل على الجهاز برسالة UNABLE_TO_GET_ISSUER_CERT_LOCALLY لأن مخزن شهادات Node يعيش في مسار Termux غير الموجود داخل التطبيق. النسخة دي بتشحن حزمة شهادات الجذر (Mozilla/Termux) داخل التطبيق وبتوجّه Node وOpenSSL ليها — الاتصال بالمزوّدين (Google AI Studio وغيره) بيشتغل دلوقتي. تتثبت فوق v1.0.0 عادي وبنفس التوقيع، وبياناتك ومفاتيحك محفوظة.
+
+            **v1.0.1 — provider connectivity fix:** v1.0.0 failed every provider call on-device with UNABLE_TO_GET_ISSUER_CERT_LOCALLY (Node's TLS trust store lives at a Termux prefix path that does not exist inside the app). This build ships the CA root bundle in-app and points Node/OpenSSL at it. Installs over v1.0.0 with the same signature; your data and keys are preserved.
+
             نسخة أندرويد من مشروع FreeLLMAPI الأصلي (tashfeenahmed/freellmapi v0.16.55, MIT) — نفس الكود كما هو، يعمل بالكامل على الجهاز: سيرفر Node 24 محلي + نفس لوحة التحكم، والتعديل الوحيد طبقة CSS لملاءمة شاشة الهاتف.
 
             Android packaging of the unmodified upstream FreeLLMAPI v0.16.55 (MIT): the original server + dashboard running fully on-device via a bundled Node 24 runtime. Sole UI deviation: an additive phone-fit CSS layer.
-          files: FreeLLMAPI-v1.0.0.apk
+          files: FreeLLMAPI-v1.0.1.apk

@@ -52,4 +52,15 @@ for lib in libcrypto.so.3 libssl.so.3 \
            libz.so.1; do
     copy_real "$lib" "$ASSETS"
 done
-echo "Runtime staged in $DEST + $ASSETS"
+
+# CA root bundle (v1.0.1 on-device fix): Termux Node verifies TLS against
+# the bundle at its prefix path etc/tls/cert.pem, which does not exist
+# inside the app — every provider call failed on-device with
+# UNABLE_TO_GET_ISSUER_CERT_LOCALLY. Ship the bundle as an asset;
+# NodeRuntime extracts it and points NODE_EXTRA_CA_CERTS + SSL_CERT_FILE
+# at it (bundle verified live against generativelanguage.googleapis.com).
+CERT_DEST="app/src/main/assets/certs"
+mkdir -p "$CERT_DEST"
+cp "$TERMUX_USR/etc/tls/cert.pem" "$CERT_DEST/cert.pem"
+echo "  cert.pem ($(stat -c%s "$CERT_DEST/cert.pem") bytes) -> $CERT_DEST"
+echo "Runtime staged in $DEST + $ASSETS + $CERT_DEST"

@@ -28,7 +28,7 @@ import java.util.zip.ZipInputStream
 object NodeRuntime {
 
     /** Bump when the bundled payload or runtime changes shape. */
-    const val PAYLOAD_VERSION = "0.16.55-2"
+    const val PAYLOAD_VERSION = "0.16.55-3"
 
     private const val KEY_FILE = "encryption-key.txt"
 
@@ -42,18 +42,27 @@ object NodeRuntime {
     fun bundledLibsDir(context: Context): File =
         File(context.filesDir, "native-libs").apply { mkdirs() }
 
+    /** The extracted CA root bundle the Node process verifies TLS with. */
+    fun caCertFile(context: Context): File =
+        File(File(context.filesDir, "certs").apply { mkdirs() }, "cert.pem")
+
     /**
      * Extracts the files under assets/native-libs/arm64-v8a (the versioned-soname libs
      * AGP cannot ship via jniLibs) into app-private storage, once per
      * [PAYLOAD_VERSION]. The files only need to be readable by the linker;
      * they are loaded, never execve()'d, so private storage is fine.
+     * Also extracts the CA root bundle (assets/certs/cert.pem): Termux
+     * Node's TLS store lives at its own prefix path, which does not exist
+     * inside the app — without this, every provider call failed on-device
+     * with UNABLE_TO_GET_ISSUER_CERT_LOCALLY (v1.0.0 field report).
      */
     @Synchronized
     fun ensureNativeLibs(context: Context) {
         val target = bundledLibsDir(context)
         val marker = File(target, ".runtime-version")
         if (marker.exists() && marker.readText().trim() == PAYLOAD_VERSION &&
-            File(target, "libssl.so.3").exists() && File(target, "libicudata.so.79").exists()
+            File(target, "libssl.so.3").exists() && File(target, "libicudata.so.79").exists() &&
+            caCertFile(context).exists()
         ) {
             return
         }
@@ -66,6 +75,9 @@ object NodeRuntime {
             }
             out.setReadable(true, false)
             out.setExecutable(true, false)
+        }
+        context.assets.open("certs/cert.pem").use { input ->
+            FileOutputStream(caCertFile(context)).use { input.copyTo(it) }
         }
         marker.writeText(PAYLOAD_VERSION)
     }
@@ -159,6 +171,12 @@ object NodeRuntime {
             // OpenSSL (Termux build) looks for its config/modules under the
             // Termux prefix; keep it away from there — defaults are fine.
             "OPENSSL_CONF" to "/dev/null",
+            // TLS trust store: point Node and OpenSSL at the extracted CA
+            // root bundle. Without these, the Termux prefix store path is
+            // missing on-device and every HTTPS provider call fails with
+            // UNABLE_TO_GET_ISSUER_CERT_LOCALLY.
+            "NODE_EXTRA_CA_CERTS" to caCertFile(context).absolutePath,
+            "SSL_CERT_FILE" to caCertFile(context).absolutePath,
         )
     }
 }

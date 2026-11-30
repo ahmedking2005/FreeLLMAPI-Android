@@ -20,9 +20,10 @@ android {
         applicationId = "com.ahmed.freellmapi"
         minSdk = 26
         targetSdk = 35
-        // App version 1 / "0.16.55": the bundled upstream release is v0.16.55
-        // (commit 6a5705a). versionCode stays a plain monotonic counter.
-        versionCode = 1
+        // versionName stays "0.16.55" (the bundled upstream release,
+        // commit 6a5705a). versionCode is a plain monotonic counter:
+        // 1 = v1.0.0, 2 = v1.0.1 (CA bundle TLS fix).
+        versionCode = 2
         versionName = "0.16.55"
 
         // arm64-v8a ONLY (checklist §ب/§و): the bundled Termux Node 24 runtime
