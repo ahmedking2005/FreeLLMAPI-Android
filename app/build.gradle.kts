@@ -45,7 +45,14 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // Assign the signing config ONLY when keystore.properties exists.
+            // An assigned-but-empty SigningConfig fails :app:packageRelease
+            // ("missing required property storeFile") — an unsigned CI build
+            // needs signingConfig == null, not an empty one (CI run #3,
+            // 2026-11-30).
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             isShrinkResources = false
         }
