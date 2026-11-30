@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glow-orb background (Shaghal glass language / permanent theme):
+     deep base + soft radial glows in the iOS system palette. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#070B16" />
+        </shape>
+    </item>
+    <item android:width="340dp" android:height="340dp" android:left="-90dp" android:top="-110dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="170dp"
+                android:startColor="#590A84FF" android:endColor="#000A84FF" />
+        </shape>
+    </item>
+    <item android:width="300dp" android:height="300dp" android:right="-100dp" android:top="120dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="150dp"
+                android:startColor="#4DBF5AF2" android:endColor="#00BF5AF2" />
+        </shape>
+    </item>
+    <item android:width="280dp" android:height="280dp" android:left="-80dp" android:bottom="-90dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="140dp"
+                android:startColor="#405E5CE6" android:endColor="#005E5CE6" />
+        </shape>
+    </item>
+    <item android:width="200dp" android:height="200dp" android:right="-40dp" android:bottom="60dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="100dp"
+                android:startColor="#3364D2FF" android:endColor="#0064D2FF" />
+        </shape>
+    </item>
+</layer-list>

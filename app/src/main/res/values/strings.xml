@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FreeLLMAPI</string>
+    <string name="tagline">Your free LLM gateway — running entirely on this phone.</string>
+    <string name="status_starting">Starting server…</string>
+    <string name="status_ready">Server is running</string>
+    <string name="status_failed">Server failed to start</string>
+    <string name="status_stopped">Server is stopped</string>
+    <string name="server_log_title">SERVER LOG</string>
+    <string name="action_start">Start server</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_stop_server">■ Stop</string>
+    <string name="footer_note">Upstream FreeLLMAPI v0.16.55 (MIT) — unmodified, on-device.\nAPI: http://127.0.0.1:3001/v1</string>
+    <string name="notif_channel_name">FreeLLMAPI server</string>
+    <string name="notif_channel_desc">Shown while the on-device LLM gateway server is running.</string>
+    <string name="notif_title">FreeLLMAPI is running</string>
+    <string name="notif_text">Gateway on http://127.0.0.1:3001/v1</string>
+</resources>
