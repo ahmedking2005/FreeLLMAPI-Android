@@ -113,3 +113,14 @@ generativelanguage.googleapis.com)‎ — وده كان هيمنع أي اتصا
   للتحقق (لا ‏NODE_TLS_REJECT_UNAUTHORIZED=0 ولا ما يشبهه).
 - إثبات قبل البناء: ‏openssl s_client ضد generativelanguage.googleapis.com
   بنفس الحزمة رجّع ‏Verify return code: 0 (ok).
+- **منشور 2026-11-30 ~17:17 EET:** CI run ‎#6 ‏(46446439351) نجح بالكامل
+  (3m 3s) على commit ‏36a1852d؛ ناتجه غير الموقّع ‏(123,748,623 بايت)
+  وُقّع محليًا بنفس المفتاح الثابت (وصفة ‏zipalign ‏-p 4096 ‏+ ‏apksigner
+  ‏v1+v2+v3): ‏FreeLLMAPI-v1.0.1.apk ‏= **123,764,066 بايت**، ‏SHA-256
+  ‏a7c09818166abe153c5b45ade862bf641eedfe3e57d6f33aa66079566e086568،
+  الشهادة ‏fc672467…2ec530e4 (مطابقة لـ v1.0.0 — يتثبت فوقها)،
+  ‏versionCode 2، والمحتوى مُتحقق منه (cert.pem ‏200,116 بايت +
+  ‏payload.zip + المكتبات العشر). ‏Release v1.0.1 منشور (Latest):
+  ‏https://github.com/ahmedking2005/FreeLLMAPI-Android/releases/tag/v1.0.1
+- الباقي على جهاز أحمد: إعادة فحص مفتاح Google AI Studio في v1.0.1
+  (زر التحقق) — لازم يرجع «صحي» بدل رسالة الشهادة.
