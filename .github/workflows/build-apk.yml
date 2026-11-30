@@ -67,6 +67,17 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || true
           ls "$ANDROID_HOME/platforms"
 
+      - name: Check signing secrets
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Signing is conditional: when the repo has the four signing secrets,
       # CI signs with the fixed keystore and publishes the Release itself.
       # Without them, CI still builds everything and uploads the UNSIGNED
@@ -74,7 +85,7 @@ jobs:
       # with the same fixed keystore as a documented local bridge
       # (APK-ERROR-CHECKLIST §ز) and the Release is published from it.
       - name: Restore signing keystore from secrets
-        if: ${{ secrets.KEYSTORE_B64 != '' }}
+        if: steps.signing.outputs.present == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -95,7 +106,7 @@ jobs:
         run: gradle :app:testDebugUnitTest :app:assembleRelease --no-daemon --max-workers=2
 
       - name: XOS delivery recipe (zipalign + apksigner v1+v2+v3)
-        if: ${{ secrets.KEYSTORE_B64 != '' }}
+        if: steps.signing.outputs.present == 'true'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -118,7 +129,7 @@ jobs:
           ls -la FreeLLMAPI-v1.0.0.apk
 
       - name: Stage unsigned APK (no signing secrets configured)
-        if: ${{ secrets.KEYSTORE_B64 == '' }}
+        if: steps.signing.outputs.present != 'true'
         run: |
           SRC=$(ls app/build/outputs/apk/release/*.apk | head -1)
           echo "Unsigned AGP output: $SRC"
@@ -126,7 +137,7 @@ jobs:
           ls -la FreeLLMAPI-v1.0.0-unsigned.apk
 
       - name: Verify APK identity
-        if: ${{ secrets.KEYSTORE_B64 != '' }}
+        if: steps.signing.outputs.present == 'true'
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.0"
           "$BT/apksigner" verify --print-certs FreeLLMAPI-v1.0.0.apk | head -6
@@ -149,7 +160,7 @@ jobs:
           path: FreeLLMAPI-v1.0.0*.apk
 
       - name: Publish GitHub Release v1.0.0
-        if: ${{ secrets.KEYSTORE_B64 != '' }}
+        if: steps.signing.outputs.present == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
